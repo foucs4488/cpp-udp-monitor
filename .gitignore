@@ -1,0 +1,15 @@
+/build*/
+/cmake-build-*/
+/out/
+/vendor/
+/deps/
+/.vs/
+/.vscode/
+/.idea/
+__pycache__/
+*.pyc
+*.exe
+*.obj
+*.pdb
+*.user
+CMakeUserPresets.json

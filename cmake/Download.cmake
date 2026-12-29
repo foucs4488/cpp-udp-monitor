@@ -1,0 +1,28 @@
+# Reuse verified files. Prefer system curl on Windows for its native TLS support.
+function(download_checked url path expected)
+    if(EXISTS "${path}")
+        file(SHA256 "${path}" actual)
+        if(actual STREQUAL expected)
+            return()
+        endif()
+    endif()
+    get_filename_component(folder "${path}" DIRECTORY)
+    file(MAKE_DIRECTORY "${folder}")
+    find_program(CURL_CLIENT NAMES curl curl.exe)
+    if(CURL_CLIENT)
+        execute_process(COMMAND "${CURL_CLIENT}" -fsSL --retry 2
+            --connect-timeout 12 --max-time 90 --proto "=https"
+            -o "${path}.part" "${url}" RESULT_VARIABLE rc)
+        if(NOT rc EQUAL 0)
+            message(FATAL_ERROR "Download failed. See README for offline build instructions.")
+        endif()
+    else()
+        file(DOWNLOAD "${url}" "${path}.part" TLS_VERIFY ON TIMEOUT 120
+            EXPECTED_HASH "SHA256=${expected}")
+    endif()
+    file(SHA256 "${path}.part" actual)
+    if(NOT actual STREQUAL expected)
+        message(FATAL_ERROR "Dependency checksum mismatch. Check the version and retry.")
+    endif()
+    file(RENAME "${path}.part" "${path}")
+endfunction()
